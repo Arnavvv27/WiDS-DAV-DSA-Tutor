@@ -28,10 +28,8 @@ def extract_citations(answer: str) -> list[int]:
     """All source numbers cited in the answer, in order of first appearance, no repeats.
     "Use a heap [S2]. It is O(m log n) [S1][S2]." -> [2, 1]
     Also accept a lowercase 's' and spaces inside the brackets: "[ s3 ]" -> 3."""
-    # TODO (Task 5, Level 1)
-    # Hint: re.finditer(r"\[\s*[sS]\s*(\d+)\s*\]", answer) finds every citation;
-    #       m.group(1) is the number as a string. Keep the first appearance only.
-    raise NotImplementedError("Task 5 Level 1: extract_citations")
+    numbers = re.findall(r"\[\s*[sS]\s*(\d+)\s*\]", answer)
+    return list(dict.fromkeys(map(int, numbers)))
 
 
 # ----------------------------------------------------------------------------
@@ -46,19 +44,19 @@ def format_sources(chunks) -> str:
     [S2] (...)
     ...
     Sources are separated by one blank line."""
-    # TODO (Task 5, Level 2)
-    # For chunk number i (starting at 1): f"[S{i}] ({c.doc} | {where})\n{c.text}"
-    # where `where` is "title > section", or just the title if section is empty.
-    raise NotImplementedError("Task 5 Level 2: format_sources")
+    sources = []
+    for i, chunk in enumerate(chunks, 1):
+        where = chunk.title + (f" > {chunk.section}" if chunk.section else "")
+        sources.append(f"[S{i}] ({chunk.doc} | {where})\n{chunk.text}")
+    return "\n\n".join(sources)
 
 
 def build_messages(question: str, chunks) -> list[dict]:
     """Two messages: the system prompt, then a user message containing the
     numbered sources (format_sources) followed by the question."""
-    # TODO (Task 5, Level 2)
-    # user content: "Sources:\n\n" + format_sources(chunks) + "\n\nQuestion: " + question
-    # return [system message with SYSTEM_PROMPT, user message]
-    raise NotImplementedError("Task 5 Level 2: build_messages")
+    content = f"Sources:\n\n{format_sources(chunks)}\n\nQuestion: {question}"
+    return [{"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": content}]
 
 
 def check_citations(answer: str, num_sources: int) -> dict:
@@ -67,8 +65,13 @@ def check_citations(answer: str, num_sources: int) -> dict:
     Returns {"cited": [...], "invalid": [...], "has_citation": bool, "said_not_found": bool}
     - invalid: cited numbers that are < 1 or > num_sources (the model made them up)
     - said_not_found: the answer contains NOT_FOUND (ignoring case)"""
-    # TODO (Task 5, Level 2)   Use extract_citations, then build the dict described above.
-    raise NotImplementedError("Task 5 Level 2: check_citations")
+    cited = extract_citations(answer)
+    return {
+        "cited": cited,
+        "invalid": [n for n in cited if not 1 <= n <= num_sources],
+        "has_citation": bool(cited),
+        "said_not_found": NOT_FOUND.lower() in answer.lower(),
+    }
 
 
 # ----------------------------------------------------------------------------

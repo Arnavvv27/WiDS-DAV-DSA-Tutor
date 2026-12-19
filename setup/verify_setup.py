@@ -58,9 +58,11 @@ def git():
 def llm_call():
     from tutor import llm
     try:
-        reply = llm.chat([{"role": "user", "content": "Reply with just the word: pong"}], max_tokens=10)
+        reply = llm.chat([{"role": "user", "content": "Reply with just the word: pong"}], max_tokens=512, low_effort=True)
     except NotImplementedError:
         return "skipped: you haven't written chat() yet (that's Task 0!)"
+    if not reply.strip():
+        raise RuntimeError(f"Blank verification reply, finish reason {llm.LOG[-1].get('finish_reason')}")
     return f"model replied {reply.strip()!r}"
 
 
