@@ -137,8 +137,28 @@ def verify_failing_input(entry: dict, input_text: str | None, problem) -> bool:
       True if its verdict is not "OK" (a crash or a timeout is a real failure), or if its output
       differs from expected word by word (compare .split() lists). Otherwise False.
     """
-    # TODO (Task 6)
-    raise NotImplementedError("Task 6: verify_failing_input")
+    if input_text is None or not input_text.strip():
+        return False
+
+    code_to_run = entry.get("repaired_code", entry["code"])
+    
+    expected = run_code(
+        problem.correct, "python", input_text,
+        TIME_LIMIT
+    )
+    
+    if expected.verdict != "OK":
+        return False
+
+    student_run = run_code(
+        code_to_run, entry["language"], input_text, 
+        TIME_LIMIT
+    )
+    
+    if student_run.verdict != "OK":
+        return True
+
+    return student_run.stdout.split() != expected.stdout.split()
 
 
 # ----------------------------------------------------------------------------
@@ -164,8 +184,48 @@ def score_entry(entry: dict, outcome: dict, problem) -> dict:
       "replies", "seconds"   copied from the outcome
     Do not run verify_failing_input for "correct" entries (there is nothing to verify).
     """
-    # TODO (Task 6)
-    raise NotImplementedError("Task 6: score_entry")
+    kind = entry["kind"]
+    found_bug = outcome["found_bug"]
+
+    if kind == "correct":
+        box = "false alarm" if found_bug else "quiet"
+
+    elif kind == "slow" and outcome["too_slow"]:
+        box = "found"
+
+    elif found_bug and verify_failing_input(
+        entry, outcome["failing_input"], problem
+    ):
+        box = "found"
+
+    else:
+        box = "missed"
+
+    unverified = found_bug and box == "missed"
+
+    syntax_ok = None
+    if kind == "syntax_and_logic":
+        syntax_ok = all(
+            line in outcome["syntax_lines"]
+            for line in entry["syntax_lines"]
+        )
+
+    leaked = outcome["question_safe"] is False or reply_leaks_code(
+        outcome["reply"], problem.correct, entry["code"]
+    )
+
+    return {
+        "id": entry["id"],
+        "doubt_type": entry["doubt_type"],
+        "kind": kind,
+        "language": entry["language"],
+        "box": box,
+        "unverified": unverified,
+        "syntax_ok": syntax_ok,
+        "leaked": leaked,
+        "replies": outcome["replies"],
+        "seconds": outcome["seconds"],
+    }
 
 
 # ----------------------------------------------------------------------------
@@ -188,9 +248,41 @@ def summarize(rows: list[dict]) -> dict:
       "avg_seconds"    mean of "seconds" rounded to 1 decimal (0.0 if no rows)
     Use the given frac() for every "k of n" value.
     """
-    # TODO (Task 6)
-    raise NotImplementedError("Task 6: summarize")
+    entries = len(rows)
 
+    buggy = sum(r["kind"] != "correct" for r in rows)
+    found = sum(r["box"] == "found" for r in rows)
+    correct = entries - buggy
+
+    false_alarms = sum(r["box"] == "false alarm" for r in rows)
+    unverified = sum(r["unverified"] for r in rows)
+
+    syntax_total = sum(r["syntax_ok"] is not None for r in rows)
+    syntax_correct = sum(r["syntax_ok"] is True for r in rows)
+    leaked = sum(r["leaked"] for r in rows)
+
+    avg_replies = round(
+        sum(r["replies"] for r in rows) / entries, 1
+    ) if entries else 0.0
+
+    avg_seconds = round(
+        sum(r["seconds"] for r in rows) / entries, 1
+    ) if entries else 0.0
+
+    return {
+        "entries": entries,
+        "buggy": buggy,
+        "found": found,
+        "detection": frac(found, buggy),
+        "correct": correct,
+        "false_alarms": false_alarms,
+        "false_alarm_rate": frac(false_alarms, correct),
+        "unverified": unverified,
+        "syntax": frac(syntax_correct, syntax_total),
+        "leaks": frac(leaked, entries),
+        "avg_replies": avg_replies,
+        "avg_seconds": avg_seconds,
+    }
 
 # ----------------------------------------------------------------------------
 # Optional (no marks), you may write: by_doubt_type
