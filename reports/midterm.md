@@ -1,8 +1,8 @@
 # Midterm report
 
-Name: Arnav Khobragade
-Roll number: 25B0054
-Improvement option (A, B, C or D): Not attempted
+- **Name:** Arnav Khobragade
+- **Roll Number:** 25B0054
+- **Improvement Option:** Not attempted
 
 
 ## 1. How my tutor answered one doubt
